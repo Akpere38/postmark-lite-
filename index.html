@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Postmark Lite — Email Extractor</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 52'%3E%3Ccircle cx='26' cy='26' r='23' fill='none' stroke='%232F6F4E' stroke-width='3'/%3E%3Cpath d='M17 22 L26 29 L35 22' fill='none' stroke='%23B23A2E' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='17' y='19' width='18' height='13' rx='1.5' fill='none' stroke='%23B23A2E' stroke-width='2.6'/%3E%3C/svg%3E">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap');
 
@@ -35,6 +36,58 @@
     padding:48px 20px 80px;
   }
 
+  .navbar{
+    width:100%;
+    max-width:900px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:14px 4px;
+    margin-bottom:56px;
+  }
+
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+
+  .brand-mark{
+    width:40px;
+    height:40px;
+    flex-shrink:0;
+  }
+
+  .brand-word{
+    font-family:'Oswald', sans-serif;
+    font-weight:700;
+    font-size:20px;
+    text-transform:uppercase;
+    letter-spacing:0.03em;
+    line-height:1;
+  }
+  .brand-word .lite{
+    color:var(--stamp);
+  }
+
+  .brand-tagline{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-top:3px;
+  }
+
+  .nav-pill{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    border:1px solid var(--line);
+    padding:6px 12px;
+    border-radius:999px;
+  }
+
   .header{
     text-align:center;
     max-width:640px;
@@ -63,10 +116,44 @@
   h1{
     font-family:'Oswald', sans-serif;
     font-weight:700;
-    font-size:42px;
+    font-size:52px;
     letter-spacing:0.01em;
     text-transform:uppercase;
-    margin:0 0 10px;
+    margin:0 0 6px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:14px;
+  }
+  h1 .lite{
+    color:var(--stamp);
+  }
+
+  .hero-mark{
+    width:52px;
+    height:52px;
+    flex-shrink:0;
+  }
+
+  .tagline-pill{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--postmark);
+    border:1px solid var(--postmark);
+    border-radius:999px;
+    padding:6px 14px;
+    margin-bottom:16px;
+  }
+  .tagline-pill .dot{
+    width:6px;
+    height:6px;
+    border-radius:50%;
+    background:var(--postmark);
   }
 
   .sub{
@@ -351,10 +438,36 @@
 </head>
 <body>
 
+  <div class="navbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 52 52" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="26" cy="26" r="23" fill="none" stroke="#2F6F4E" stroke-width="2.5"/>
+        <circle cx="26" cy="26" r="17" fill="none" stroke="#2F6F4E" stroke-width="1.2"/>
+        <path d="M6 26 H14 M38 26 H46" stroke="#2F6F4E" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M17 22 L26 29 L35 22" fill="none" stroke="#B23A2E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="17" y="19" width="18" height="13" rx="1.5" fill="none" stroke="#B23A2E" stroke-width="2.2"/>
+      </svg>
+      <div>
+        <div class="brand-word">Postmark<span class="lite"> Lite</span></div>
+        <div class="brand-tagline">Email Extractor</div>
+      </div>
+    </div>
+    <div class="nav-pill">runs in your browser</div>
+  </div>
+
   <div class="header">
-    <div class="eyebrow">Postmark Lite</div>
-    <h1>Email Extractor</h1>
-    <p class="sub">Paste any messy blob of text — reports, exports, scraped pages — and pull out every unique email address, cleaned and deduplicated.</p>
+    <div class="tagline-pill"><span class="dot"></span> Address Sorting Desk</div>
+    <h1>
+      <svg class="hero-mark" viewBox="0 0 52 52" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="26" cy="26" r="23" fill="none" stroke="#2F6F4E" stroke-width="2.5"/>
+        <circle cx="26" cy="26" r="17" fill="none" stroke="#2F6F4E" stroke-width="1.2"/>
+        <path d="M6 26 H14 M38 26 H46" stroke="#2F6F4E" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M17 22 L26 29 L35 22" fill="none" stroke="#B23A2E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="17" y="19" width="18" height="13" rx="1.5" fill="none" stroke="#B23A2E" stroke-width="2.2"/>
+      </svg>
+      Postmark<span class="lite">&nbsp;Lite</span>
+    </h1>
+    <p class="sub">Paste any messy blob of text — reports, exports, scraped pages — and pull out every unique email address, cleaned, deduplicated, and sorted by domain.</p>
   </div>
 
   <div class="board">
