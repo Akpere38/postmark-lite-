@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Postmark Lite — Email Extractor</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --paper: #EEF0EA;
+    --paper-raised: #FFFFFF;
+    --ink: #1B2A2F;
+    --ink-soft: #55625F;
+    --stamp: #B23A2E;
+    --stamp-dark: #8C2C22;
+    --postmark: #2F6F4E;
+    --line: #C9CDBF;
+  }
+
+  *{box-sizing:border-box;}
+
+  body{
+    margin:0;
+    background:var(--paper);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(27,42,47,0.06) 1px, transparent 0);
+    background-size: 22px 22px;
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:48px 20px 80px;
+  }
+
+  .header{
+    text-align:center;
+    max-width:640px;
+    margin-bottom:36px;
+  }
+
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    color:var(--stamp);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    margin-bottom:14px;
+  }
+  .eyebrow::before, .eyebrow::after{
+    content:"";
+    height:1px;
+    width:28px;
+    background:var(--line);
+  }
+
+  h1{
+    font-family:'Oswald', sans-serif;
+    font-weight:700;
+    font-size:42px;
+    letter-spacing:0.01em;
+    text-transform:uppercase;
+    margin:0 0 10px;
+  }
+
+  .sub{
+    color:var(--ink-soft);
+    font-size:15px;
+    line-height:1.5;
+    margin:0;
+  }
+
+  .board{
+    width:100%;
+    max-width:760px;
+    background:var(--paper-raised);
+    border:1px solid var(--line);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.02), 0 12px 30px -20px rgba(27,42,47,0.35);
+    padding:28px;
+  }
+
+  .field-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:0.1em;
+    color:var(--ink-soft);
+    margin-bottom:10px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+
+  textarea{
+    width:100%;
+    min-height:180px;
+    resize:vertical;
+    background:var(--paper);
+    border:1px solid var(--line);
+    padding:16px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    color:var(--ink);
+    line-height:1.6;
+  }
+  textarea:focus{
+    outline:2px solid var(--postmark);
+    outline-offset:1px;
+  }
+
+  .controls{
+    display:flex;
+    gap:12px;
+    align-items:center;
+    margin-top:16px;
+    flex-wrap:wrap;
+  }
+
+  button{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    padding:12px 22px;
+    border:1px solid var(--ink);
+    background:var(--ink);
+    color:var(--paper-raised);
+    cursor:pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  button:hover{ transform: translateY(-1px); }
+  button:active{ transform: translateY(0); }
+  button:focus-visible{ outline:2px solid var(--postmark); outline-offset:2px; }
+
+  button.primary{
+    background:var(--stamp);
+    border-color:var(--stamp-dark);
+  }
+  button.ghost{
+    background:transparent;
+    color:var(--ink);
+  }
+  button:disabled{
+    opacity:0.4;
+    cursor:not-allowed;
+    transform:none;
+  }
+
+  .filelabel{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+    cursor:pointer;
+    text-decoration:underline;
+    text-underline-offset:3px;
+  }
+  input[type=file]{ display:none; }
+
+  .results{
+    margin-top:32px;
+    display:none;
+  }
+  .results.show{ display:block; }
+
+  .stamp-row{
+    display:flex;
+    align-items:center;
+    gap:20px;
+    margin-bottom:20px;
+    padding-bottom:20px;
+    border-bottom:1px dashed var(--line);
+  }
+
+  .postmark-stamp{
+    width:84px;
+    height:84px;
+    border-radius:50%;
+    border:3px solid var(--postmark);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    flex-shrink:0;
+    transform:rotate(-6deg);
+    position:relative;
+  }
+  .postmark-stamp::before{
+    content:"";
+    position:absolute;
+    inset:6px;
+    border:1px solid var(--postmark);
+    border-radius:50%;
+  }
+  .postmark-stamp .num{
+    font-family:'Oswald', sans-serif;
+    font-weight:700;
+    font-size:26px;
+    color:var(--postmark);
+    line-height:1;
+  }
+  .postmark-stamp .lbl{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:8px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--postmark);
+    margin-top:2px;
+  }
+
+  .stamp-copy h2{
+    font-family:'Oswald', sans-serif;
+    text-transform:uppercase;
+    font-size:20px;
+    margin:0 0 4px;
+  }
+  .stamp-copy p{
+    margin:0;
+    font-size:13px;
+    color:var(--ink-soft);
+  }
+
+  .email-list{
+    max-height:320px;
+    overflow-y:auto;
+    background:var(--paper);
+    border:1px solid var(--line);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+  }
+  .email-list div.entry{
+    padding:8px 14px 8px 26px;
+    border-bottom:1px solid var(--line);
+  }
+  .email-list div.entry:last-child{ border-bottom:none; }
+  .email-list div.entry:nth-child(even){ background:rgba(27,42,47,0.02); }
+
+  .group-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:8px 14px;
+    background:rgba(27,42,47,0.06);
+    border-bottom:1px solid var(--line);
+    font-weight:600;
+    letter-spacing:0.03em;
+  }
+  .group-header .gcount{
+    font-weight:400;
+    color:var(--ink-soft);
+    font-size:11px;
+  }
+
+  .empty-note{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-top:14px;
+  }
+
+  .domain-field{
+    margin-top:18px;
+  }
+
+  .domain-input-row{
+    display:flex;
+    gap:10px;
+  }
+
+  input[type=text]{
+    flex:1;
+    background:var(--paper);
+    border:1px solid var(--line);
+    padding:12px 14px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    color:var(--ink);
+  }
+  input[type=text]:focus{
+    outline:2px solid var(--postmark);
+    outline-offset:1px;
+  }
+  input[type=text]::placeholder{ color:#9AA39F; }
+
+  .hint{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    margin-top:6px;
+  }
+
+  .split-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px;
+    margin-top:20px;
+  }
+  @media (max-width:600px){
+    .split-grid{ grid-template-columns:1fr; }
+  }
+
+  .col-head{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin-bottom:10px;
+  }
+  .col-head h3{
+    font-family:'Oswald', sans-serif;
+    text-transform:uppercase;
+    font-size:15px;
+    margin:0;
+    letter-spacing:0.02em;
+  }
+  .col-head .tag{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+  }
+  .col-head.matched h3{ color:var(--postmark); }
+  .col-head.rest h3{ color:var(--stamp); }
+
+  .col-controls{
+    display:flex;
+    gap:8px;
+    margin-bottom:10px;
+  }
+  .col-controls button{
+    padding:8px 14px;
+    font-size:11px;
+  }
+
+  footer{
+    margin-top:40px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    text-align:center;
+  }
+
+  @media (max-width:600px){
+    h1{ font-size:30px; }
+    .board{ padding:18px; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="eyebrow">Postmark Lite</div>
+    <h1>Email Extractor</h1>
+    <p class="sub">Paste any messy blob of text — reports, exports, scraped pages — and pull out every unique email address, cleaned and deduplicated.</p>
+  </div>
+
+  <div class="board">
+    <div class="field-label">
+      <span>Raw text</span>
+      <label class="filelabel" for="fileInput">upload .txt instead</label>
+      <input type="file" id="fileInput" accept=".txt,.csv,.log,text/plain">
+    </div>
+    <textarea id="inputText" placeholder="Paste your text here..."></textarea>
+
+    <div class="domain-field">
+      <div class="field-label"><span>Isolate domain(s) — optional</span></div>
+      <div class="domain-input-row">
+        <input type="text" id="domainInput" placeholder="e.g. gmail.com, southslope.net">
+      </div>
+      <div class="hint">Leave blank to get one combined list. Fill in to split into "matched" and "everything else."</div>
+    </div>
+
+    <div class="controls">
+      <button class="primary" id="extractBtn">Extract Addresses</button>
+      <button class="ghost" id="clearBtn">Clear</button>
+    </div>
+
+    <div class="results" id="results">
+      <div class="stamp-row">
+        <div class="postmark-stamp">
+          <span class="num" id="countNum">0</span>
+          <span class="lbl">Found</span>
+        </div>
+        <div class="stamp-copy">
+          <h2 id="resultsHeading">Sorted &amp; deduplicated</h2>
+          <p id="resultsSub">Unique addresses, trailing punctuation removed.</p>
+        </div>
+      </div>
+
+      <!-- Single-list mode (no domain filter) -->
+      <div id="singleMode">
+        <div class="controls" style="margin-top:0; margin-bottom:16px;">
+          <button class="ghost" id="copyBtn">Copy list</button>
+          <button class="ghost" id="downloadBtn">Download .txt</button>
+        </div>
+        <div class="email-list" id="emailList"></div>
+      </div>
+
+      <!-- Split mode (domain filter applied) -->
+      <div id="splitMode" style="display:none;">
+        <div class="split-grid">
+          <div>
+            <div class="col-head matched">
+              <h3>Matched</h3>
+              <span class="tag" id="matchedCount">0</span>
+            </div>
+            <div class="col-controls">
+              <button class="ghost" id="copyMatchedBtn">Copy</button>
+              <button class="ghost" id="downloadMatchedBtn">Download</button>
+            </div>
+            <div class="email-list" id="matchedList"></div>
+          </div>
+          <div>
+            <div class="col-head rest">
+              <h3>Everything else</h3>
+              <span class="tag" id="restCount">0</span>
+            </div>
+            <div class="col-controls">
+              <button class="ghost" id="copyRestBtn">Copy</button>
+              <button class="ghost" id="downloadRestBtn">Download</button>
+            </div>
+            <div class="email-list" id="restList"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="empty-note" id="emptyNote" style="display:none;">No email addresses found in that text.</div>
+    </div>
+  </div>
+
+  <footer>Postmark Lite — runs entirely in your browser, nothing you paste is uploaded anywhere.</footer>
+
+<script>
+  const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+
+  const inputText = document.getElementById('inputText');
+  const fileInput = document.getElementById('fileInput');
+  const domainInput = document.getElementById('domainInput');
+  const extractBtn = document.getElementById('extractBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const results = document.getElementById('results');
+  const countNum = document.getElementById('countNum');
+  const resultsHeading = document.getElementById('resultsHeading');
+  const resultsSub = document.getElementById('resultsSub');
+  const emptyNote = document.getElementById('emptyNote');
+
+  const singleMode = document.getElementById('singleMode');
+  const emailList = document.getElementById('emailList');
+  const copyBtn = document.getElementById('copyBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+
+  const splitMode = document.getElementById('splitMode');
+  const matchedList = document.getElementById('matchedList');
+  const restList = document.getElementById('restList');
+  const matchedCount = document.getElementById('matchedCount');
+  const restCount = document.getElementById('restCount');
+  const copyMatchedBtn = document.getElementById('copyMatchedBtn');
+  const downloadMatchedBtn = document.getElementById('downloadMatchedBtn');
+  const copyRestBtn = document.getElementById('copyRestBtn');
+  const downloadRestBtn = document.getElementById('downloadRestBtn');
+
+  let currentEmails = [];
+  let currentMatched = [];
+  let currentRest = [];
+
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => { inputText.value = evt.target.result; };
+    reader.readAsText(file);
+  });
+
+  function extract(text){
+    const matches = text.match(EMAIL_RE) || [];
+    const cleaned = new Set();
+    matches.forEach(m => {
+      let e = m.replace(/^\.+|\.+$/g, '').trim().toLowerCase();
+      cleaned.add(e);
+    });
+    return Array.from(cleaned).sort();
+  }
+
+  function parseDomains(raw){
+    return raw.split(',')
+      .map(d => d.trim().toLowerCase().replace(/^@/, ''))
+      .filter(Boolean);
+  }
+
+  function splitByDomain(emails, domains){
+    const domainSet = new Set(domains);
+    const matched = [];
+    const rest = [];
+    emails.forEach(e => {
+      const domain = e.includes('@') ? e.split('@').pop() : '';
+      (domainSet.has(domain) ? matched : rest).push(e);
+    });
+    return { matched, rest };
+  }
+
+  function renderList(el, emails){
+    el.innerHTML = emails.map(e => `<div class="entry">${e}</div>`).join('');
+  }
+
+  function groupByDomain(emails){
+    const groups = new Map();
+    emails.forEach(e => {
+      const domain = e.includes('@') ? e.split('@').pop() : '(no domain)';
+      if (!groups.has(domain)) groups.set(domain, []);
+      groups.get(domain).push(e);
+    });
+    return new Map([...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])));
+  }
+
+  function renderGroupedList(el, emails){
+    const groups = groupByDomain(emails);
+    let html = '';
+    groups.forEach((list, domain) => {
+      html += `<div class="group-header"><span>@${domain}</span><span class="gcount">${list.length}</span></div>`;
+      html += list.sort().map(e => `<div class="entry">${e}</div>`).join('');
+    });
+    el.innerHTML = html;
+  }
+
+  function groupedText(emails){
+    const groups = groupByDomain(emails);
+    const parts = [];
+    groups.forEach((list, domain) => {
+      parts.push(`# @${domain} (${list.length})`);
+      parts.push(...list.sort());
+      parts.push('');
+    });
+    return parts.join('\n').trim();
+  }
+
+  async function copyText(text, btn, label){
+    if (!text) return;
+    await navigator.clipboard.writeText(text);
+    const original = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = original; }, 1500);
+  }
+
+  function downloadText(text, filename){
+    if (!text) return;
+    const blob = new Blob([text], {type:'text/plain'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  extractBtn.addEventListener('click', () => {
+    const emails = extract(inputText.value);
+    currentEmails = emails;
+    const domains = parseDomains(domainInput.value);
+
+    results.classList.add('show');
+    countNum.textContent = emails.length;
+
+    if (emails.length === 0){
+      emptyNote.style.display = 'block';
+      singleMode.style.display = 'none';
+      splitMode.style.display = 'none';
+      resultsHeading.textContent = 'Sorted & deduplicated';
+      resultsSub.textContent = 'Unique addresses, trailing punctuation removed.';
+      return;
+    }
+
+    emptyNote.style.display = 'none';
+
+    if (domains.length === 0){
+      // single list mode
+      singleMode.style.display = 'block';
+      splitMode.style.display = 'none';
+      resultsHeading.textContent = 'Sorted & deduplicated';
+      resultsSub.textContent = `${emails.length} unique address${emails.length === 1 ? '' : 'es'}, trailing punctuation removed.`;
+      renderList(emailList, emails);
+    } else {
+      // split mode
+      const { matched, rest } = splitByDomain(emails, domains);
+      currentMatched = matched;
+      currentRest = rest;
+
+      singleMode.style.display = 'none';
+      splitMode.style.display = 'block';
+      resultsHeading.textContent = 'Split by domain';
+      resultsSub.textContent = `Isolated ${domains.join(', ')} from the rest.`;
+
+      matchedCount.textContent = matched.length;
+      restCount.textContent = rest.length;
+
+      // If more than one target domain was given, group the matched list by domain too.
+      if (domains.length > 1){
+        renderGroupedList(matchedList, matched);
+      } else {
+        renderList(matchedList, matched);
+      }
+      renderGroupedList(restList, rest);
+    }
+  });
+
+  clearBtn.addEventListener('click', () => {
+    inputText.value = '';
+    domainInput.value = '';
+    results.classList.remove('show');
+    currentEmails = [];
+    currentMatched = [];
+    currentRest = [];
+  });
+
+  copyBtn.addEventListener('click', () => copyText(currentEmails.join('\n'), copyBtn));
+  downloadBtn.addEventListener('click', () => downloadText(currentEmails.join('\n'), 'emails.txt'));
+
+  copyMatchedBtn.addEventListener('click', () => {
+    const domains = parseDomains(domainInput.value);
+    const text = domains.length > 1 ? groupedText(currentMatched) : currentMatched.join('\n');
+    copyText(text, copyMatchedBtn);
+  });
+  downloadMatchedBtn.addEventListener('click', () => {
+    const domains = parseDomains(domainInput.value);
+    const text = domains.length > 1 ? groupedText(currentMatched) : currentMatched.join('\n');
+    downloadText(text, 'emails_matched.txt');
+  });
+
+  copyRestBtn.addEventListener('click', () => copyText(groupedText(currentRest), copyRestBtn));
+  downloadRestBtn.addEventListener('click', () => downloadText(groupedText(currentRest), 'emails_rest.txt'));
+</script>
+</body>
+</html>
