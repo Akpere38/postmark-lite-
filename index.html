@@ -549,6 +549,16 @@
 <script>
   const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 
+  // Decode %XX percent-escapes (e.g. %22 -> ", %40 -> @) but leave literal "+"
+  // untouched, since "+" is valid in real email addresses (plus-addressing).
+  // This strips out artifacts from pasted Google search query strings
+  // (e.g. aaron+%22agriculture%22+%22@southslope.net) without breaking real emails.
+  function decodePercentEscapes(text){
+    return text.replace(/%[0-9A-Fa-f]{2}/g, (seq) => {
+      try { return decodeURIComponent(seq); } catch (e) { return seq; }
+    });
+  }
+
   const inputText = document.getElementById('inputText');
   const fileInput = document.getElementById('fileInput');
   const domainInput = document.getElementById('domainInput');
@@ -588,7 +598,8 @@
   });
 
   function extract(text){
-    const matches = text.match(EMAIL_RE) || [];
+    const decoded = decodePercentEscapes(text);
+    const matches = decoded.match(EMAIL_RE) || [];
     const cleaned = new Set();
     matches.forEach(m => {
       let e = m.replace(/^\.+|\.+$/g, '').trim().toLowerCase();
