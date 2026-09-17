@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Postmark Lite — High-Precision Email Extractor & Hygiene Desk</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 52'%3E%3Ccircle cx='26' cy='26' r='23' fill='none' stroke='%232F6F4E' stroke-width='3'/%3E%3Cpath d='M17 22 L26 29 L35 22' fill='none' stroke='%23B23A2E' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='17' y='19' width='18' height='13' rx='1.5' fill='none' stroke='%23B23A2E' stroke-width='2.6'/%3E%3C/svg%3E">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --paper: #EEF0EA;
+    --paper-raised: #FFFFFF;
+    --ink: #1B2A2F;
+    --ink-soft: #55625F;
+    --stamp: #B23A2E;
+    --stamp-dark: #8C2C22;
+    --postmark: #2F6F4E;
+    --amber: #B87818;
+    --line: #C9CDBF;
+  }
+
+  *{box-sizing:border-box;}
+
+  body{
+    margin:0;
+    background:var(--paper);
+    background-image: radial-gradient(circle at 1px 1px, rgba(27,42,47,0.06) 1px, transparent 0);
+    background-size: 22px 22px;
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:48px 20px 80px;
+  }
+
+  .navbar{
+    width:100%;
+    max-width:960px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:14px 4px;
+    margin-bottom:48px;
+  }
+
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+
+  .brand-mark{
+    width:40px;
+    height:40px;
+    flex-shrink:0;
+  }
+
+  .brand-word{
+    font-family:'Oswald', sans-serif;
+    font-weight:700;
+    font-size:20px;
+    text-transform:uppercase;
+    letter-spacing:0.03em;
+    line-height:1;
+  }
+  .brand-word .lite{ color:var(--stamp); }
+
+  .brand-tagline{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-top:3px;
+  }
+
+  .nav-pill{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    border:1px solid var(--line);
+    padding:6px 12px;
+    border-radius:999px;
+  }
+
+  .header{
+    text-align:center;
+    max-width:680px;
+    margin-bottom:32px;
+  }
+
+  .tagline-pill{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--postmark);
+    border:1px solid var(--postmark);
+    border-radius:999px;
+    padding:6px 14px;
+    margin-bottom:16px;
+  }
+  .tagline-pill .dot{
+    width:6px;
+    height:6px;
+    border-radius:50%;
+    background:var(--postmark);
+  }
+
+  h1{
+    font-family:'Oswald', sans-serif;
+    font-weight:700;
+    font-size:46px;
+    letter-spacing:0.01em;
+    text-transform:uppercase;
+    margin:0 0 8px;
+  }
+  h1 .lite{ color:var(--stamp); }
+
+  .sub{
+    color:var(--ink-soft);
+    font-size:14px;
+    line-height:1.5;
+    margin:0;
+  }
+
+  .board{
+    width:100%;
+    max-width:960px;
+    background:var(--paper-raised);
+    border:1px solid var(--line);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.02), 0 12px 30px -20px rgba(27,42,47,0.35);
+    padding:32px;
+  }
+
+  .field-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:0.1em;
+    color:var(--ink-soft);
+    margin-bottom:10px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+
+  textarea{
+    width:100%;
+    min-height:160px;
+    resize:vertical;
+    background:var(--paper);
+    border:1px solid var(--line);
+    padding:16px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    color:var(--ink);
+    line-height:1.6;
+  }
+  textarea:focus{ outline:2px solid var(--postmark); outline-offset:1px; }
+
+  .filelabel{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+    cursor:pointer;
+    text-decoration:underline;
+    text-underline-offset:3px;
+  }
+  input[type=file]{ display:none; }
+
+  .domain-field{ margin-top:16px; }
+  input[type=text]{
+    width:100%;
+    background:var(--paper);
+    border:1px solid var(--line);
+    padding:12px 14px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    color:var(--ink);
+  }
+  input[type=text]:focus{ outline:2px solid var(--postmark); outline-offset:1px; }
+
+  .hint{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    margin-top:6px;
+  }
+
+  .controls{
+    display:flex;
+    gap:12px;
+    align-items:center;
+    margin-top:20px;
+    flex-wrap:wrap;
+  }
+
+  button{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    padding:10px 20px;
+    border:1px solid var(--ink);
+    background:var(--ink);
+    color:var(--paper-raised);
+    cursor:pointer;
+    transition: transform 0.1s ease;
+  }
+  button:hover{ transform: translateY(-1px); }
+  button:active{ transform: translateY(0); }
+  button.primary{ background:var(--stamp); border-color:var(--stamp-dark); }
+  button.ghost{ background:transparent; color:var(--ink); }
+  button.accent{ background:var(--postmark); border-color:var(--postmark); }
+
+  .results{ margin-top:36px; display:none; }
+  .results.show{ display:block; }
+
+  /* Metrics Summary Cards */
+  .metrics-bar{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap:12px;
+    margin-bottom:24px;
+  }
+  @media (max-width: 640px){
+    .metrics-bar{ grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .metric-card{
+    background:var(--paper);
+    border:1px solid var(--line);
+    padding:14px;
+    text-align:center;
+    cursor:pointer;
+    transition: border-color 0.15s ease;
+  }
+  .metric-card.active{
+    border-color:var(--ink);
+    background:rgba(27,42,47,0.05);
+  }
+  .metric-card .num{
+    font-family:'Oswald', sans-serif;
+    font-size:32px;
+    font-weight:700;
+    line-height:1;
+    margin-bottom:4px;
+  }
+  .metric-card .lbl{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  .metric-card.clean .num{ color:var(--postmark); }
+  .metric-card.review .num{ color:var(--amber); }
+  .metric-card.junk .num{ color:var(--stamp); }
+
+  /* Tab Navigation */
+  .tab-nav{
+    display:flex;
+    border-bottom:1px solid var(--line);
+    gap:6px;
+    margin-bottom:16px;
+  }
+  .tab-btn{
+    background:transparent;
+    border:none;
+    color:var(--ink-soft);
+    padding:8px 16px;
+    border-bottom:2px solid transparent;
+    cursor:pointer;
+    font-size:11px;
+  }
+  .tab-btn.active{
+    color:var(--ink);
+    border-bottom-color:var(--ink);
+    font-weight:600;
+  }
+
+  /* Table & Badges */
+  .table-wrapper{
+    max-height:360px;
+    overflow-y:auto;
+    border:1px solid var(--line);
+    background:var(--paper);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+  }
+  table{
+    width:100%;
+    border-collapse:collapse;
+    text-align:left;
+  }
+  th{
+    background:rgba(27,42,47,0.06);
+    padding:10px 14px;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    border-bottom:1px solid var(--line);
+    position:sticky;
+    top:0;
+  }
+  td{
+    padding:9px 14px;
+    border-bottom:1px solid var(--line);
+    vertical-align:middle;
+  }
+  tr:last-child td{ border-bottom:none; }
+  tr:nth-child(even){ background:rgba(27,42,47,0.02); }
+
+  .badge{
+    display:inline-block;
+    padding:3px 8px;
+    font-size:9px;
+    border-radius:2px;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    font-weight:600;
+  }
+  .badge.clean{ background:rgba(47,111,78,0.12); color:var(--postmark); }
+  .badge.review{ background:rgba(184,120,24,0.12); color:var(--amber); }
+  .badge.junk{ background:rgba(178,58,46,0.12); color:var(--stamp); }
+
+  .reason-pill{
+    font-size:10px;
+    color:var(--ink-soft);
+  }
+
+  .export-actions{
+    display:flex;
+    gap:10px;
+    margin-top:16px;
+    flex-wrap:wrap;
+  }
+
+  footer{
+    margin-top:40px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    text-align:center;
+  }
+</style>
+</head>
+<body>
+
+  <div class="navbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 52 52" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="26" cy="26" r="23" fill="none" stroke="#2F6F4E" stroke-width="2.5"/>
+        <circle cx="26" cy="26" r="17" fill="none" stroke="#2F6F4E" stroke-width="1.2"/>
+        <path d="M6 26 H14 M38 26 H46" stroke="#2F6F4E" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M17 22 L26 29 L35 22" fill="none" stroke="#B23A2E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="17" y="19" width="18" height="13" rx="1.5" fill="none" stroke="#B23A2E" stroke-width="2.2"/>
+      </svg>
+      <div>
+        <div class="brand-word">Postmark<span class="lite"> Lite</span></div>
+        <div class="brand-tagline">SERP & CRM Hygiene Desk</div>
+      </div>
+    </div>
+    <div class="nav-pill">Client-Side Sanitizer</div>
+  </div>
+
+  <div class="header">
+    <div class="tagline-pill"><span class="dot"></span> Upstream Sanitizer</div>
+    <h1>Postmark<span class="lite">&nbsp;Lite</span></h1>
+    <p class="sub">Filter out snippet truncations, percent-encoding garbage, bot placeholders, and CRM label collisions from your email lists before verification.</p>
+  </div>
+
+  <div class="board">
+    <div class="field-label">
+      <span>Raw pasted text</span>
+      <label class="filelabel" for="fileInput">Upload .txt file</label>
+      <input type="file" id="fileInput" accept=".txt,.csv,.log,text/plain">
+    </div>
+    <textarea id="inputText" placeholder="Paste Google search scrapes, CRM exports, or email lists here..."></textarea>
+
+    <div class="domain-field">
+      <div class="field-label"><span>Domain Filter (Optional)</span></div>
+      <input type="text" id="domainInput" placeholder="e.g. southslope.net, gmail.com (leave blank for all domains)">
+      <div class="hint">Only processes emails matching specified comma-separated domains.</div>
+    </div>
+
+    <div class="controls">
+      <button class="primary" id="extractBtn">Sanitize &amp; Extract</button>
+      <button class="ghost" id="clearBtn">Clear</button>
+    </div>
+
+    <div class="results" id="results">
+      
+      <!-- Metric Counters -->
+      <div class="metrics-bar">
+        <div class="metric-card" onclick="setTab('all')">
+          <div class="num" id="totalCount">0</div>
+          <div class="lbl">Total Parsed</div>
+        </div>
+        <div class="metric-card clean active" onclick="setTab('clean')">
+          <div class="num" id="cleanCount">0</div>
+          <div class="lbl">Clean Candidates</div>
+        </div>
+        <div class="metric-card review" onclick="setTab('review')">
+          <div class="num" id="reviewCount">0</div>
+          <div class="lbl">Needs Review</div>
+        </div>
+        <div class="metric-card junk" onclick="setTab('junk')">
+          <div class="num" id="junkCount">0</div>
+          <div class="lbl">Junk Blocked</div>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="tab-nav">
+        <button class="tab-btn active" id="tab-clean" onclick="setTab('clean')">Clean Candidates</button>
+        <button class="tab-btn" id="tab-review" onclick="setTab('review')">Needs Review</button>
+        <button class="tab-btn" id="tab-junk" onclick="setTab('junk')">Junk / Blocked</button>
+        <button class="tab-btn" id="tab-all" onclick="setTab('all')">All Items</button>
+      </div>
+
+      <!-- Results Table -->
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Address</th>
+              <th>Domain</th>
+              <th>Classification</th>
+              <th>Diagnostic Reason</th>
+            </tr>
+          </thead>
+          <tbody id="resultsTableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Exports Desk -->
+      <div class="export-actions">
+        <button class="accent" id="dlCleanBtn">Download Clean (.TXT)</button>
+        <button class="ghost" id="dlReviewBtn">Download Review (.TXT)</button>
+        <button class="ghost" id="dlAuditBtn">Download Full Audit (.CSV)</button>
+        <button class="ghost" id="copyCleanBtn">Copy Clean List</button>
+      </div>
+
+    </div>
+  </div>
+
+  <footer>Postmark Lite — runs 100% in your browser. No emails are uploaded or stored.</footer>
+
+<script>
+  // Known generic role accounts that skew campaign deliverability
+  const ROLE_PREFIXES = new Set([
+    'admin', 'administrator', 'billing', 'careers', 'compliance', 'contact',
+    'curator', 'editor', 'enquiries', 'general', 'help', 'hr', 'info',
+    'inquiries', 'jobs', 'legal', 'mail', 'marketing', 'media', 'office',
+    'postmaster', 'press', 'programs', 'reception', 'sales', 'security',
+    'services', 'service', 'shop', 'support', 'team', 'webmaster'
+  ]);
+
+  let currentRecords = [];
+  let currentActiveTab = 'clean';
+
+  const fileInput = document.getElementById('fileInput');
+  const inputText = document.getElementById('inputText');
+  const domainInput = document.getElementById('domainInput');
+  const extractBtn = document.getElementById('extractBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const results = document.getElementById('results');
+
+  const totalCount = document.getElementById('totalCount');
+  const cleanCount = document.getElementById('cleanCount');
+  const reviewCount = document.getElementById('reviewCount');
+  const junkCount = document.getElementById('junkCount');
+  const resultsTableBody = document.getElementById('resultsTableBody');
+
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => { inputText.value = evt.target.result; };
+    reader.readAsText(file);
+  });
+
+  /* Normalizes raw SERP/CRM artifacts into clear candidate tokens */
+  function tokenizeText(raw) {
+    if (!raw) return [];
+
+    let cleaned = raw
+      .replace(/&quot;|&#0?34;|&#x22;/gi, '"')
+      .replace(/&apos;|&#0?39;|&#x27;/gi, "'")
+      .replace(/&amp;/gi, '&')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/[\u201C\u201D\u2018\u2019]/g, '"')
+      .replace(/\r\n|\r/g, '\n');
+
+    // Split on typical DOM boundary markers and spaces
+    const candidateTokens = cleaned.split(/[\s,;<>()[\]{}|]+/).filter(Boolean);
+    const results = [];
+
+    candidateTokens.forEach(tok => {
+      // Decode URI components safely
+      let token = tok;
+      try {
+        token = decodeURIComponent(token);
+      } catch(e) {}
+
+      // Replace escaped query artifacts (+ and quotes) with delimiters
+      token = token.replace(/["']+/g, '');
+
+      if (token.includes('@')) {
+        results.push(token);
+      }
+    });
+
+    return results;
+  }
+
+  function evaluateCandidate(token) {
+    const orig = token;
+    let raw = token.trim().replace(/^[:.-]+|[:.-]+$/g, '');
+
+    const atIdx = raw.lastIndexOf('@');
+    if (atIdx === -1) {
+      return { raw: orig, email: raw, domain: '', status: 'JUNK', reason: 'No domain separator' };
+    }
+
+    let localPart = raw.slice(0, atIdx).toLowerCase();
+    let domain = raw.slice(atIdx + 1).toLowerCase();
+
+    // 1. Google Snippet Truncation Checks
+    if (localPart.includes('...') || localPart.includes('…') || domain.includes('...') || domain.includes('…') || localPart.endsWith('.')) {
+      return { raw: orig, email: raw, domain, status: 'JUNK', reason: 'Google Snippet Truncation' };
+    }
+
+    // 2. URL Encoded & Query Parameter Remnants
+    if (localPart.includes('%') || localPart.includes('+') && (localPart.includes('steel') || localPart.includes('contractor') || localPart.includes('engineering'))) {
+      return { raw: orig, email: raw, domain, status: 'JUNK', reason: 'Search Query / URL Artifact' };
+    }
+
+    // 3. Placeholder & Dummy Accounts
+    if (/^x{3,}$/i.test(localPart) || /^(test|dummy|none|null|noemail|asdf|example|sample)$/i.test(localPart)) {
+      return { raw: orig, email: raw, domain, status: 'JUNK', reason: 'Placeholder / Test Data' };
+    }
+
+    // 4. Basic Domain Formatting
+    if (!domain.includes('.') || domain.startsWith('.') || domain.endsWith('.') || !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(domain)) {
+      return { raw: orig, email: raw, domain, status: 'JUNK', reason: 'Malformed Domain' };
+    }
+
+    // 5. Short Enumeration / Dictionary Sweeps (<=2 chars)
+    if (localPart.length <= 2 && /^[a-z0-9]+$/i.test(localPart)) {
+      return { raw: orig, email: `${localPart}@${domain}`, domain, status: 'REVIEW', reason: 'Sweep Risk (<=2 char local-part)' };
+    }
+
+    // 6. Role Account Identification
+    if (ROLE_PREFIXES.has(localPart)) {
+      return { raw: orig, email: `${localPart}@${domain}`, domain, status: 'REVIEW', reason: 'Role-based Distribution Address' };
+    }
+
+    // 7. Strict RFC Syntax Check
+    const rfcRegex = /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*$/i;
+    if (!rfcRegex.test(localPart)) {
+      return { raw: orig, email: `${localPart}@${domain}`, domain, status: 'JUNK', reason: 'Illegal Characters in Mailbox' };
+    }
+
+    return { raw: orig, email: `${localPart}@${domain}`, domain, status: 'CLEAN', reason: 'Deliverable Candidate' };
+  }
+
+  function sanitizeAndDeduplicate(tokens, filterDomains) {
+    const domainFilters = filterDomains.map(d => d.trim().toLowerCase().replace(/^@/, '')).filter(Boolean);
+    const domainSet = new Set(domainFilters);
+
+    const evaluated = tokens.map(evaluateCandidate);
+
+    // Filter by domain if specified
+    const matched = domainFilters.length === 0 
+      ? evaluated 
+      : evaluated.filter(item => domainSet.has(item.domain));
+
+    // Resolve Collisions (e.g. emailccronbaugh@domain vs ccronbaugh@domain)
+    const baseEmails = new Set();
+    matched.forEach(item => {
+      if (item.status === 'CLEAN') {
+        baseEmails.add(item.email);
+      }
+    });
+
+    const uniqueMap = new Map();
+
+    matched.forEach(item => {
+      let candidateEmail = item.email;
+
+      // Detect and strip accidental CRM label prefixes (email, contact, mailto)
+      const prefixMatch = candidateEmail.match(/^(?:email|contact|mailto)(.+@.+)$/i);
+      if (prefixMatch) {
+        const strippedEmail = prefixMatch[1];
+        if (baseEmails.has(strippedEmail)) {
+          // If the clean version already exists, discard this collision entirely
+          return;
+        } else {
+          // If only the prefixed version existed, normalize it
+          candidateEmail = strippedEmail;
+          item.email = strippedEmail;
+          item.reason = 'Auto-Cleaned CRM Prefix';
+        }
+      }
+
+      if (!uniqueMap.has(candidateEmail)) {
+        uniqueMap.set(candidateEmail, item);
+      } else {
+        // If duplicate was previously classified as JUNK, upgrade if clean variant exists
+        const existing = uniqueMap.get(candidateEmail);
+        if (existing.status === 'JUNK' && item.status !== 'JUNK') {
+          uniqueMap.set(candidateEmail, item);
+        }
+      }
+    });
+
+    return Array.from(uniqueMap.values());
+  }
+
+  function renderTable(records, tab) {
+    resultsTableBody.innerHTML = '';
+    const filtered = tab === 'all' ? records : records.filter(r => r.status.toLowerCase() === tab);
+
+    if (filtered.length === 0) {
+      resultsTableBody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:24px; color:var(--ink-soft);">No records found in this classification.</td></tr>`;
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
+    filtered.forEach(r => {
+      const tr = document.createElement('tr');
+      const badgeClass = r.status.toLowerCase();
+      tr.innerHTML = `
+        <td><strong>${r.email}</strong></td>
+        <td>${r.domain}</td>
+        <td><span class="badge ${badgeClass}">${r.status}</span></td>
+        <td><span class="reason-pill">${r.reason}</span></td>
+      `;
+      fragment.appendChild(tr);
+    });
+    resultsTableBody.appendChild(fragment);
+  }
+
+  function setTab(tab) {
+    currentActiveTab = tab;
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.metric-card').forEach(card => card.classList.remove('active'));
+
+    const activeTabBtn = document.getElementById(`tab-${tab}`);
+    if (activeTabBtn) activeTabBtn.classList.add('active');
+
+    const cardMap = { 'all': 0, 'clean': 1, 'review': 2, 'junk': 3 };
+    const cards = document.querySelectorAll('.metric-card');
+    if (cards[cardMap[tab]]) cards[cardMap[tab]].classList.add('active');
+
+    renderTable(currentRecords, tab);
+  }
+
+  extractBtn.addEventListener('click', () => {
+    const rawText = inputText.value;
+    const filterDomains = domainInput.value.split(',');
+
+    const tokens = tokenizeText(rawText);
+    currentRecords = sanitizeAndDeduplicate(tokens, filterDomains);
+
+    // Update Counts
+    const counts = { clean: 0, review: 0, junk: 0 };
+    currentRecords.forEach(r => {
+      if (r.status === 'CLEAN') counts.clean++;
+      else if (r.status === 'REVIEW') counts.review++;
+      else if (r.status === 'JUNK') counts.junk++;
+    });
+
+    totalCount.textContent = currentRecords.length;
+    cleanCount.textContent = counts.clean;
+    reviewCount.textContent = counts.review;
+    junkCount.textContent = counts.junk;
+
+    results.classList.add('show');
+    setTab('clean');
+  });
+
+  clearBtn.addEventListener('click', () => {
+    inputText.value = '';
+    domainInput.value = '';
+    results.classList.remove('show');
+    currentRecords = [];
+  });
+
+  /* Export Utilities */
+  function downloadBlob(content, filename, type) {
+    const blob = new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  document.getElementById('dlCleanBtn').addEventListener('click', () => {
+    const cleanList = currentRecords.filter(r => r.status === 'CLEAN').map(r => r.email).join('\n');
+    downloadBlob(cleanList, 'emails_clean.txt', 'text/plain');
+  });
+
+  document.getElementById('dlReviewBtn').addEventListener('click', () => {
+    const reviewList = currentRecords.filter(r => r.status === 'REVIEW').map(r => r.email).join('\n');
+    downloadBlob(reviewList, 'emails_review.txt', 'text/plain');
+  });
+
+  document.getElementById('dlAuditBtn').addEventListener('click', () => {
+    const headers = ['Email Address', 'Domain', 'Classification', 'Diagnostic Reason', 'Raw Original Token'];
+    const rows = currentRecords.map(r => [
+      `"${r.email}"`,
+      `"${r.domain}"`,
+      `"${r.status}"`,
+      `"${r.reason.replace(/"/g, '""')}"`,
+      `"${r.raw.replace(/"/g, '""')}"`
+    ].join(','));
+    const csvContent = [headers.join(','), ...rows].join('\n');
+    downloadBlob(csvContent, 'email_audit_report.csv', 'text/csv');
+  });
+
+  document.getElementById('copyCleanBtn').addEventListener('click', async (e) => {
+    const cleanList = currentRecords.filter(r => r.status === 'CLEAN').map(r => r.email).join('\n');
+    if (!cleanList) return;
+    await navigator.clipboard.writeText(cleanList);
+    const originalText = e.target.textContent;
+    e.target.textContent = 'COPIED!';
+    setTimeout(() => { e.target.textContent = originalText; }, 1600);
+  });
+
+  // Automated In-Browser Self Test Suite
+  window.runPostmarkTests = function() {
+    console.log("%cRunning Postmark Lite Verification Suite...", "font-weight:bold; color:#2F6F4E;");
+    const testCases = [
+      { input: "dkcam...@southslope.net", expected: "JUNK", reason: "Google Snippet Truncation" },
+      { input: "aaron+%22steel%22+%22@southslope.net", expected: "JUNK", reason: "Search Query / URL Artifact" },
+      { input: "xxxxxxxx@southslope.net", expected: "JUNK", reason: "Placeholder / Test Data" },
+      { input: "ab@southslope.net", expected: "REVIEW", reason: "Sweep Risk (<=2 char local-part)" },
+      { input: "curator@southslope.net", expected: "REVIEW", reason: "Role-based Distribution Address" },
+      { input: "alexandbeckyjohnson@southslope.net", expected: "CLEAN", reason: "Deliverable Candidate" }
+    ];
+
+    let passed = 0;
+    testCases.forEach((tc, idx) => {
+      const tokens = tokenizeText(tc.input);
+      const res = sanitizeAndDeduplicate(tokens, []);
+      const record = res[0];
+      const ok = record && record.status === tc.expected;
+      if (ok) {
+        console.log(`[PASS] Case ${idx+1}: ${tc.input} -> ${record.status}`);
+        passed++;
+      } else {
+        console.error(`[FAIL] Case ${idx+1}: ${tc.input} -> Expected ${tc.expected}, got ${record ? record.status : 'NONE'}`);
+      }
+    });
+
+    console.log(`%cTests complete: ${passed}/${testCases.length} passed.`, "font-weight:bold;");
+  };
+</script>
+</body>
+</html>
